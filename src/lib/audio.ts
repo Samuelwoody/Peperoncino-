@@ -160,7 +160,7 @@ export async function textToSpeech(
   }
 
   // Skip TTS if text is too short or empty after cleanup
-  if (ttsText.length < 5) {
+  if (!ttsText.trim()) {
     throw new Error('Texto demasiado corto para generar audio')
   }
 

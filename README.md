@@ -1,5 +1,15 @@
 # Peperoncino Pasta Lab - Sora Lella AI CRM
 
+## Web y panel de Mirko
+
+La página del restaurante y del laboratorio está en https://www.montcastell-ai.com/peperoncino y el acceso de Mirko en https://www.montcastell-ai.com/peperoncino/mirko. El sitio público y su pasarela de IA están en el repositorio de Montcastell. Este repositorio contiene el CRM y la bandeja de solicitudes. La base del nuevo alojamiento comienza sin datos de muestra ni importación de datos históricos.
+
+El Worker de Sites se construye con `npm ci && npm run build:service`. Usa un enlace D1 llamado `DB`, las migraciones ordenadas de `migrations/`, la identidad autenticada de Sites y las variables de servidor `MIRKO_EMAIL` y `MONT_GATEWAY_SECRET`. El valor compartido se configura como `PEPERONCINO_SERVICE_SECRET` en Montcastell. El proveedor de IA se utiliza desde la pasarela de servidor. La entrada de Pages genérica mantiene bloqueadas las rutas privadas. La bandeja se abre desde el panel, permite ajustar los datos públicos de Sora Lella y registra el próximo contacto de cada solicitud.
+
+La [auditoría de la base original](docs/auditoria-2026-12-10.md) distingue las pruebas reales, las simuladas y los defectos encontrados.
+
+## Documentación histórica de la versión 3.0
+
 ## Project Overview
 - **Name**: Peperoncino Pasta Lab
 - **AI**: Sora Lella - Asistente IA personal para Mirko Montani

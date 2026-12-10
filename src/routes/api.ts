@@ -22,7 +22,7 @@ apiRoutes.get('/health', (c) => {
     openai: !!c.env.OPENAI_API_KEY,
     models: {
       deepseek: c.env.DEEPSEEK_API_KEY ? ['deepseek-chat'] : [],
-      openai: c.env.OPENAI_API_KEY ? ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'gpt-4.1-mini', 'dall-e-3', 'o1-mini', 'whisper-1', 'tts-1'] : []
+      openai: c.env.OPENAI_API_KEY ? ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'gpt-4.1-mini', 'gpt-image-1', 'o1-mini', 'whisper-1', 'tts-1'] : []
     }
   })
 })

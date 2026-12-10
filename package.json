@@ -12,7 +12,8 @@
     "db:seed": "wrangler d1 execute peperoncino-production --local --file=./seed.sql",
     "db:reset": "rm -rf .wrangler/state/v3/d1 && npm run db:migrate:local && npm run db:seed",
     "db:console": "wrangler d1 execute peperoncino-production --local",
-    "cf-typegen": "wrangler types --env-interface CloudflareBindings"
+    "cf-typegen": "wrangler types --env-interface CloudflareBindings",
+    "build:service": "vite build --config vite.service.config.ts"
   },
   "dependencies": {
     "hono": "^4.12.8",
