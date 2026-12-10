@@ -45,8 +45,12 @@ chatRoutes.post('/conversations', async (c) => {
 chatRoutes.delete('/conversations/:id', async (c) => {
   const id = c.req.param('id')
   try {
-    await c.env.DB.prepare('DELETE FROM messages WHERE conversation_id = ?').bind(id).run()
-    await c.env.DB.prepare('DELETE FROM conversations WHERE id = ?').bind(id).run()
+    const db=c.env.DB
+    await db.batch([
+      db.prepare('UPDATE media_gallery SET conversation_id=NULL WHERE conversation_id=?').bind(id),
+      db.prepare('DELETE FROM messages WHERE conversation_id=?').bind(id),
+      db.prepare('DELETE FROM conversations WHERE id=?').bind(id)
+    ])
     return c.json({ success: true })
   } catch (e: any) { return c.json({ success: false, error: e.message }, 500) }
 })
@@ -56,6 +60,8 @@ chatRoutes.post('/send', async (c) => {
   const db = c.env.DB
   const body = await c.req.json()
   const { conversation_id, message, attachments } = body
+  if (attachments && (!Array.isArray(attachments) || attachments.some((a:any) => !(a?.type?.startsWith('image/') || /\.(txt|csv)$/i.test(a?.name||''))))) return c.json({success:false,error:'Adjuntá una imagen, TXT o CSV. Para PDF/Word, copiá el texto o enviá una foto.'},400)
+  if (!c.env.OPENAI_API_KEY && !c.env.DEEPSEEK_API_KEY) return c.json({success:false,error:'El servicio de IA está sin configurar.'},503)
   // attachments: [{ type: 'image/png', data: 'base64...', name: 'foto.png' }]
 
   if ((!message && (!attachments || !attachments.length)) || !conversation_id) {
@@ -94,7 +100,7 @@ chatRoutes.post('/send', async (c) => {
 
     // 3. Build conversation history (last 15 messages, text only for context)
     const history = await db.prepare(
-      'SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT 15'
+      'SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY created_at DESC,id DESC LIMIT 15'
     ).bind(conversation_id).all()
 
     let chatMessages: any[] = (history.results || []).reverse().map((m: any) => ({
@@ -243,7 +249,7 @@ chatRoutes.post('/voice', async (c) => {
     const classification = await classifyMessage(userMessage, false, [], c.env)
 
     const history = await db.prepare(
-      'SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY created_at DESC LIMIT 15'
+      'SELECT role, content FROM messages WHERE conversation_id = ? ORDER BY created_at DESC,id DESC LIMIT 15'
     ).bind(conversation_id).all()
 
     const chatMessages = (history.results || []).reverse().map((m: any) => ({
@@ -385,11 +391,9 @@ chatRoutes.get('/gallery', async (c) => {
   const db = c.env.DB
   const type = c.req.query('type')
   try {
-    let query = 'SELECT * FROM media_gallery ORDER BY created_at DESC LIMIT 50'
-    if (type) {
-      query = `SELECT * FROM media_gallery WHERE material_type = '${type}' ORDER BY created_at DESC LIMIT 50`
-    }
-    const result = await db.prepare(query).all()
+    const result = await (type
+      ? db.prepare('SELECT * FROM media_gallery WHERE material_type=? ORDER BY created_at DESC LIMIT 50').bind(type)
+      : db.prepare('SELECT * FROM media_gallery ORDER BY created_at DESC LIMIT 50')).all()
     return c.json({ success: true, data: result.results })
   } catch (e: any) { return c.json({ success: false, error: e.message }, 500) }
 })

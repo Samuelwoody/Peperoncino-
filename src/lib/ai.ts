@@ -75,14 +75,14 @@ async function callChatAPI(
 
 async function callImageGeneration(
   apiKey: string, baseUrl: string,
-  prompt: string, model: string = 'dall-e-3',
+  prompt: string, model: string = 'gpt-image-1',
   size: string = '1024x1024', quality: string = 'hd'
 ): Promise<{ url?: string; b64_json?: string; revised_prompt?: string }> {
   const body: any = { model, prompt, n: 1, size, quality }
   
-  if (model === 'dall-e-3') {
-    body.style = 'vivid'
-    body.response_format = 'url'
+  if (model === 'gpt-image-1') {
+    body.output_format = 'webp'
+    body.output_compression = 60
   }
 
   const res = await fetch(`${baseUrl}/images/generations`, {
@@ -98,7 +98,7 @@ async function callImageGeneration(
   
   const data = await res.json() as any
   return {
-    url: data.data?.[0]?.url,
+    url: data.data?.[0]?.url || (data.data?.[0]?.b64_json ? 'data:image/webp;base64,'+data.data[0].b64_json : undefined),
     b64_json: data.data?.[0]?.b64_json,
     revised_prompt: data.data?.[0]?.revised_prompt
   }
@@ -125,7 +125,7 @@ function selectModel(
 
   // If a specific model is suggested and we have OpenAI
   if (suggestedModel && openai) {
-    const openaiModels = ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'gpt-4.1-mini', 'gpt-4.1-nano', 'o1', 'o1-mini', 'o1-preview', 'gpt-image-1', 'dall-e-3']
+    const openaiModels = ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1', 'gpt-4.1-mini', 'gpt-4.1-nano', 'o1', 'o1-mini', 'o1-preview', 'gpt-image-1']
     if (openaiModels.includes(suggestedModel)) {
       return { provider: 'openai', model: suggestedModel, apiKey: openai.apiKey, baseUrl: openai.baseUrl }
     }
@@ -141,7 +141,7 @@ function selectModel(
 
   // Image generation
   if (complexity === 'image_gen' && openai) {
-    return { provider: 'openai', model: 'dall-e-3', apiKey: openai.apiKey, baseUrl: openai.baseUrl }
+    return { provider: 'openai', model: 'gpt-image-1', apiKey: openai.apiKey, baseUrl: openai.baseUrl }
   }
 
   // Material generation → gpt-4o (needs creative + structured output)
@@ -211,7 +211,7 @@ export async function classifyMessage(
     'imagen de', 'picture of', 'generate image'
   ]
   if (imageGenWords.some(w => lower.includes(w))) {
-    return { complexity: 'image_gen', crm_action: false, action_type: 'none', suggested_model: 'dall-e-3' }
+    return { complexity: 'image_gen', crm_action: false, action_type: 'none', suggested_model: 'gpt-image-1' }
   }
 
   // Document attachments
@@ -269,7 +269,7 @@ export function buildVisionMessages(
     } else {
       // Documents: decode base64 and include as text
       try {
-        const decoded = atob(att.data)
+        const decoded = new TextDecoder().decode(Uint8Array.from(atob(att.data), c => c.charCodeAt(0)))
         const cleanText = decoded.substring(0, 15000) // Limit for context window
         content.push({
           type: 'text',
@@ -355,7 +355,7 @@ async function generateImage(
   const imagePrompt = promptData.choices?.[0]?.message?.content || userPrompt
 
   // Step 2: Generate image
-  const imgResult = await callImageGeneration(openai.apiKey, openai.baseUrl, imagePrompt, 'dall-e-3', '1024x1024', 'hd')
+  const imgResult = await callImageGeneration(openai.apiKey, openai.baseUrl, imagePrompt, 'gpt-image-1', '1024x1024', 'medium')
 
   const responseText = `🎨 **¡Imagen lista, Mirko!**
 
@@ -367,7 +367,7 @@ He creado esta imagen con el estilo Peperoncino — cálido, artesanal, italiano
 
   return {
     content: responseText,
-    model: 'dall-e-3',
+    model: 'gpt-image-1',
     provider: 'OpenAI',
     tokens: 0,
     imageUrl: imgResult.url
@@ -413,7 +413,7 @@ async function generateMarketingMaterial(
       { role: 'user', content: `Create a professional Italian trattoria style visual for: ${userPrompt}. Peperoncino Pasta Lab brand. Style: warm, rustic, artisanal Italian aesthetic.` }
     ], 0.7, 400)
     const imgPrompt = imgPromptData.choices?.[0]?.message?.content || `Italian trattoria style ${userPrompt}`
-    const imgResult = await callImageGeneration(openai.apiKey, openai.baseUrl, imgPrompt, 'dall-e-3', '1024x1024', 'hd')
+    const imgResult = await callImageGeneration(openai.apiKey, openai.baseUrl, imgPrompt, 'gpt-image-1', '1024x1024', 'medium')
     imageUrl = imgResult.url
   } catch (e) {
     console.error('Image gen for material failed:', e)
@@ -480,11 +480,14 @@ export async function getCrmSummary(db: D1Database): Promise<string> {
       productList = (prods.results || []).map((p: any) => `  - ${p.name}: $${p.sell_price}/${p.unit} — ${p.description || ''}`).join('\n')
     } catch {}
 
+    const pending = await db.prepare("SELECT kind, COUNT(*) AS count FROM visitor_requests WHERE status IN ('pendiente','en contacto') GROUP BY kind").all()
+    const requests = pending.results.map((r:any)=>r.kind+' '+r.count).join(', ') || 'ninguna'
     return `- Productos activos: ${(products as any)?.count || 0}
 - Clientes: ${(clients as any)?.count || 0}
 - Pedidos activos: ${(orders as any)?.count || 0}
 - Ofertas activas: ${(offers as any)?.count || 0}
 - Ingresos 30 días: $${((revenue as any)?.total || 0).toLocaleString('es-AR')}
+- Solicitudes web por atender: ${requests}. Los datos individuales y el seguimiento están en la Bandeja web.
 - Top productos: ${topProducts.length ? topProducts.join(', ') : 'Sin datos'}
 ${productList ? `\n### Catálogo actual:\n${productList}` : ''}`
   } catch (e) { return '- CRM recién inicializado.' }
@@ -497,15 +500,15 @@ export async function executeCrmActions(db: D1Database, actions: any[]): Promise
       const d = action.data || {}
       switch (action.action) {
         case 'create_product':
-          await db.prepare('INSERT INTO products (name, description, category_id, unit, cost_price, sell_price, margin_percent, notes) VALUES (?,?,?,?,?,?,?,?)').bind(d.name, d.description||'', d.category_id||1, d.unit||'kg', d.cost_price||0, d.sell_price||0, d.margin_percent||0, d.notes||'').run()
+          await db.prepare('INSERT INTO products (name, description, category_id, unit, cost_price, sell_price, margin_percent, notes) VALUES (?,?,?,?,?,?,?,?)').bind(d.name, d.description||'', d.category_id||null, d.unit||'kg', d.cost_price||0, d.sell_price||0, d.margin_percent||0, d.notes||'').run()
           results.push(`Producto creado: ${d.name}`); break
         case 'update_product':
-          if (d.id) { const s: string[] = [], v: any[] = []; for (const [k,val] of Object.entries(d)) { if(k!=='id'){s.push(`${k}=?`);v.push(val)} }; if(s.length){v.push(d.id); await db.prepare(`UPDATE products SET ${s.join(',')},updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(...v).run(); results.push(`Producto actualizado: ID ${d.id}`)} }; break
+          if (d.id) { const s: string[] = [], v: any[] = []; for (const [k,val] of Object.entries(d)) { if(['name', 'description', 'category_id', 'unit', 'cost_price', 'sell_price', 'margin_percent', 'notes', 'is_active'].includes(k)){s.push(`${k}=?`);v.push(val)} }; if(s.length){v.push(d.id); await db.prepare(`UPDATE products SET ${s.join(',')},updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(...v).run(); results.push(`Producto actualizado: ID ${d.id}`)} }; break
         case 'create_client':
           await db.prepare('INSERT INTO clients (name, phone, email, address, city, client_type, notes) VALUES (?,?,?,?,?,?,?)').bind(d.name, d.phone||'', d.email||'', d.address||'', d.city||'', d.client_type||'particular', d.notes||'').run()
           results.push(`Cliente creado: ${d.name}`); break
         case 'update_client':
-          if (d.id) { const s: string[] = [], v: any[] = []; for (const [k,val] of Object.entries(d)) { if(k!=='id'){s.push(`${k}=?`);v.push(val)} }; if(s.length){v.push(d.id); await db.prepare(`UPDATE clients SET ${s.join(',')},updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(...v).run(); results.push(`Cliente actualizado: ID ${d.id}`)} }; break
+          if (d.id) { const s: string[] = [], v: any[] = []; for (const [k,val] of Object.entries(d)) { if(['name', 'phone', 'email', 'address', 'city', 'client_type', 'notes', 'is_active'].includes(k)){s.push(`${k}=?`);v.push(val)} }; if(s.length){v.push(d.id); await db.prepare(`UPDATE clients SET ${s.join(',')},updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(...v).run(); results.push(`Cliente actualizado: ID ${d.id}`)} }; break
         case 'create_order':
           const or = await db.prepare("INSERT INTO orders (client_id, delivery_date, status, total, notes) VALUES (?,?,'pendiente',?,?)").bind(d.client_id||null, d.delivery_date||null, d.total||0, d.notes||'').run()
           results.push(`Pedido #${or.meta?.last_row_id} creado`); break

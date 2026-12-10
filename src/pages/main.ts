@@ -12,6 +12,7 @@ export const mainPage = (c: Context) => {
   <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.0/css/all.min.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Inter:wght@300;400;500;600;700&family=Crimson+Text:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -89,9 +90,10 @@ export const mainPage = (c: Context) => {
 
 <!-- HEADER -->
 <header class="bg-white border-b border-wood-200 px-4 py-2 flex items-center justify-between shadow-sm z-50 relative">
+  <a href="/bandeja" class="text-pepper-600 font-semibold">Bandeja web</a>
   <div class="flex items-center gap-3">
     <button id="menuBtn" class="lg:hidden text-pepper-500 text-xl"><i class="fas fa-bars"></i></button>
-    <img src="/static/logo.png" alt="Peperoncino" class="h-10 w-10 object-contain">
+    <img src="https://www.montcastell-ai.com/peperoncino-assets/logo.png" alt="Peperoncino" class="h-10 w-10 object-contain">
     <div>
       <h1 class="font-display text-pepper-600 text-lg font-bold leading-tight">Peperoncino Pasta Lab</h1>
       <p class="text-xs text-wood-500 font-italian italic">Sora Lella AI — v3.0 Multi-Model + Voz</p>
@@ -160,6 +162,7 @@ export const mainPage = (c: Context) => {
     <!-- CRM Sidebar -->
     <div id="crmSidebar" class="flex-1 overflow-y-auto p-3 hidden">
       <div class="space-y-1">
+        <a href="/bandeja" class="sidebar-item block px-3 py-3 font-semibold">Solicitudes de la web</a>
         <button onclick="showCrmPanel('dashboard')" class="sidebar-item active w-full text-left px-3 py-2.5 rounded-lg text-sm flex items-center gap-2.5" data-panel="dashboard">
           <i class="fas fa-chart-line text-pepper-500 w-5"></i> Dashboard
         </button>
@@ -234,7 +237,7 @@ export const mainPage = (c: Context) => {
       <div id="messagesContainer" class="flex-1 overflow-y-auto px-4 py-4">
         <!-- Welcome -->
         <div id="welcomeScreen" class="flex flex-col items-center justify-center h-full text-center">
-          <img src="/static/logo.png" alt="Peperoncino" class="h-24 w-24 object-contain mb-4 opacity-80">
+          <img src="https://www.montcastell-ai.com/peperoncino-assets/logo.png" alt="Peperoncino" class="h-24 w-24 object-contain mb-4 opacity-80">
           <h2 class="font-display text-3xl text-pepper-600 mb-2">Ciao, Mirko!</h2>
           <p class="font-italian text-xl italic text-wood-500 mb-2">Soy Sora Lella, tu asistente personal</p>
           <div class="flex flex-wrap gap-1.5 justify-center mb-6">
@@ -299,7 +302,7 @@ export const mainPage = (c: Context) => {
               class="text-wood-400 hover:text-pepper-500 transition p-2 rounded-full hover:bg-pepper-50 flex-shrink-0">
               <i class="fas fa-paperclip text-lg"></i>
             </button>
-            <input id="fileInput" type="file" multiple accept="image/*,.pdf,.txt,.csv,.doc,.docx" class="hidden" onchange="handleFileSelect(event)" />
+            <input id="fileInput" type="file" multiple accept="image/*,.txt,.csv" class="hidden" onchange="handleFileSelect(event)" />
             <div class="flex-1 relative">
               <textarea id="chatInput" rows="1" placeholder="Hablá con Sora Lella... o mantené presionado el mic"
                 class="w-full resize-none bg-cream-50 border border-wood-200 rounded-2xl px-4 py-3 pr-12 text-sm focus:outline-none focus:border-pepper-400 focus:ring-1 focus:ring-pepper-200 transition"
@@ -507,7 +510,7 @@ function renderAttachmentPreviews() {
     if (a.preview) {
       return '<div class="attachment-preview relative group"><img src="' + a.preview + '" class="h-16 w-16 object-cover rounded-lg border border-wood-200" /><button onclick="removeAttachment(' + i + ')" class="absolute -top-1.5 -right-1.5 bg-pepper-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition"><i class="fas fa-times"></i></button><p class="text-xs text-wood-400 truncate max-w-[64px] text-center">' + a.name.substring(0, 10) + '</p></div>';
     }
-    return '<div class="attachment-preview relative group bg-white border border-wood-200 rounded-lg px-3 py-2 flex items-center gap-2"><i class="fas fa-file-alt text-wood-400"></i><span class="text-xs truncate max-w-[120px]">' + a.name + '</span><button onclick="removeAttachment(' + i + ')" class="text-wood-400 hover:text-pepper-500 ml-1"><i class="fas fa-times text-xs"></i></button></div>';
+    return '<div class="attachment-preview relative group bg-white border border-wood-200 rounded-lg px-3 py-2 flex items-center gap-2"><i class="fas fa-file-alt text-wood-400"></i><span class="text-xs truncate max-w-[120px]">' + escapeHtml(a.name) + '</span><button onclick="removeAttachment(' + i + ')" class="text-wood-400 hover:text-pepper-500 ml-1"><i class="fas fa-times text-xs"></i></button></div>';
   }).join('');
 }
 
@@ -530,7 +533,7 @@ async function loadConversations() {
 function renderConversations() {
   const list = document.getElementById('conversationList');
   if (!conversations.length) { list.innerHTML = '<p class="text-xs text-wood-400 text-center py-4 italic">Sin conversaciones aún</p>'; return; }
-  list.innerHTML = conversations.map(c => '<button onclick="selectConversation(' + c.id + ')" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg group ' + (c.id === currentConversationId ? 'active' : '') + '" data-id="' + c.id + '"><div class="flex items-center justify-between"><div class="flex-1 min-w-0"><p class="text-sm truncate">' + (c.title || 'Nueva conversación') + '</p><p class="text-xs text-wood-400">' + (c.message_count || 0) + ' msgs</p></div><button onclick="event.stopPropagation();deleteConversation(' + c.id + ')" class="opacity-0 group-hover:opacity-100 text-wood-400 hover:text-pepper-500 p-1"><i class="fas fa-trash text-xs"></i></button></div></button>').join('');
+  list.innerHTML = conversations.map(c => '<button onclick="selectConversation(' + c.id + ')" class="sidebar-item w-full text-left px-3 py-2.5 rounded-lg group ' + (c.id === currentConversationId ? 'active' : '') + '" data-id="' + c.id + '"><div class="flex items-center justify-between"><div class="flex-1 min-w-0"><p class="text-sm truncate">' + escapeHtml(c.title || 'Nueva conversación') + '</p><p class="text-xs text-wood-400">' + (c.message_count || 0) + ' msgs</p></div><button onclick="event.stopPropagation();deleteConversation(' + c.id + ')" class="opacity-0 group-hover:opacity-100 text-wood-400 hover:text-pepper-500 p-1"><i class="fas fa-trash text-xs"></i></button></div></button>').join('');
 }
 
 async function newConversation() {
@@ -585,7 +588,7 @@ function createMessageHtml(msg) {
       try {
         const atts = JSON.parse(msg.actions_taken);
         if (Array.isArray(atts) && atts[0]?.name) {
-          attachHtml = '<div class="flex flex-wrap gap-1 mt-1.5">' + atts.map(a => '<span class="text-xs bg-white/20 rounded px-1.5 py-0.5">' + (a.type?.startsWith('image/') ? '🖼️' : '📄') + ' ' + a.name + '</span>').join('') + '</div>';
+          attachHtml = '<div class="flex flex-wrap gap-1 mt-1.5">' + atts.map(a => '<span class="text-xs bg-white/20 rounded px-1.5 py-0.5">' + (a.type?.startsWith('image/') ? '🖼️' : '📄') + ' ' + escapeHtml(a.name) + '</span>').join('') + '</div>';
         }
       } catch {}
     }
@@ -596,9 +599,10 @@ function createMessageHtml(msg) {
   const content = msg.content || '';
   
   // Check for generated images
-  const imgMatch = content.match(new RegExp('!\\[.*?\\]\\((https?://[^)]+)\\)'));
+  const generatedData=content.startsWith('![imagen generada](data:image/webp;base64,') && content.endsWith(')') ? [content,content.slice(content.indexOf('(')+1,-1)] : null;
+  const imgMatch = generatedData || content.match(new RegExp('!\\[.*?\\]\\((https?://[^)]+)\\)'));
   if (imgMatch) {
-    html = '<div class="my-2"><img src="' + imgMatch[1] + '" alt="Imagen generada" class="max-w-full rounded-xl shadow-lg cursor-pointer" onclick="showImageFull(this.src)" /><div class="flex gap-2 mt-2"><a href="' + imgMatch[1] + '" target="_blank" download class="text-xs bg-pepper-500 text-white px-3 py-1 rounded-full hover:bg-pepper-600"><i class="fas fa-download mr-1"></i>Descargar</a></div></div>';
+    html = '<div class="my-2"><img src="' + escapeHtml(imgMatch[1]) + '" alt="Imagen generada" class="max-w-full rounded-xl shadow-lg cursor-pointer" onclick="showImageFull(this.src)" /><div class="flex gap-2 mt-2"><a href="' + escapeHtml(imgMatch[1]) + '" target="_blank" download class="text-xs bg-pepper-500 text-white px-3 py-1 rounded-full hover:bg-pepper-600"><i class="fas fa-download mr-1"></i>Descargar</a></div></div>';
   } else {
     // Check for HTML material (code block)
     var codeBlockRe = new RegExp(String.fromCharCode(96,96,96) + 'html' + '\\s*([\\s\\S]*?)' + String.fromCharCode(96,96,96));
@@ -606,11 +610,11 @@ function createMessageHtml(msg) {
     const htmlMatch = content.match(codeBlockRe);
     if (htmlMatch) {
       const cleanContent = content.replace(codeBlockReClean, '').trim();
-      const rendered = typeof marked !== 'undefined' ? marked.parse(cleanContent) : cleanContent;
+      const rendered = typeof marked !== 'undefined' && window.DOMPurify ? DOMPurify.sanitize(marked.parse(cleanContent),{USE_PROFILES:{html:true}}) : escapeHtml(cleanContent);
       const encoded = btoa(unescape(encodeURIComponent(htmlMatch[1])));
-      html = rendered + '<div class="material-preview my-3"><div class="bg-pepper-50 px-3 py-1.5 flex items-center justify-between"><span class="text-xs font-medium text-pepper-600"><i class="fas fa-palette mr-1"></i>Material generado</span><div class="flex gap-2"><button onclick="previewMaterial(\\'' + encoded + '\\')" class="text-xs text-pepper-500 hover:text-pepper-700"><i class="fas fa-eye mr-1"></i>Ver</button><button onclick="downloadMaterial(\\'' + encoded + '\\')" class="text-xs text-pepper-500 hover:text-pepper-700"><i class="fas fa-download mr-1"></i>HTML</button></div></div><iframe srcdoc="' + escapeHtml(htmlMatch[1]).substring(0, 5000) + '" style="height:300px;pointer-events:none;" scrolling="no"></iframe></div>';
+      html = rendered + '<div class="material-preview my-3"><div class="bg-pepper-50 px-3 py-1.5 flex items-center justify-between"><span class="text-xs font-medium text-pepper-600"><i class="fas fa-palette mr-1"></i>Material generado</span><div class="flex gap-2"><button onclick="previewMaterial(\\'' + encoded + '\\')" class="text-xs text-pepper-500 hover:text-pepper-700"><i class="fas fa-eye mr-1"></i>Ver</button><button onclick="downloadMaterial(\\'' + encoded + '\\')" class="text-xs text-pepper-500 hover:text-pepper-700"><i class="fas fa-download mr-1"></i>HTML</button></div></div><iframe sandbox="" referrerpolicy="no-referrer" srcdoc="' + escapeHtml(htmlMatch[1]).substring(0, 5000) + '" style="height:300px;pointer-events:none;" scrolling="no"></iframe></div>';
     } else {
-      html = typeof marked !== 'undefined' ? marked.parse(content) : content;
+      html = typeof marked !== 'undefined' && window.DOMPurify ? DOMPurify.sanitize(marked.parse(content),{USE_PROFILES:{html:true}}) : escapeHtml(content);
     }
   }
 
@@ -619,7 +623,7 @@ function createMessageHtml(msg) {
     try {
       const actions = JSON.parse(msg.actions_taken);
       if (actions.length && typeof actions[0] === 'string') {
-        actionsHtml = '<div class="mt-2 space-y-1">' + actions.map(a => '<div class="action-badge text-xs bg-olive-50 text-olive-500 rounded-full px-2.5 py-1 inline-block mr-1"><i class="fas fa-check-circle mr-1"></i>' + a + '</div>').join('') + '</div>';
+        actionsHtml = '<div class="mt-2 space-y-1">' + actions.map(a => '<div class="action-badge text-xs bg-olive-50 text-olive-500 rounded-full px-2.5 py-1 inline-block mr-1"><i class="fas fa-check-circle mr-1"></i>' + escapeHtml(a) + '</div>').join('') + '</div>';
       }
     } catch {}
   }
@@ -834,7 +838,7 @@ async function sendVoiceMessage(audioBase64, mimeType, duration) {
       if (data.data.imageUrl) {
         list.insertAdjacentHTML('beforeend', createMessageHtml({
           role: 'assistant', content: '![imagen generada](' + data.data.imageUrl + ')',
-          model_used: 'dall-e-3/image'
+          model_used: 'gpt-image-1/image'
         }));
       }
     } else {
@@ -960,7 +964,7 @@ async function sendMessage() {
   let userHtml = '<div class="flex justify-end fade-in"><div class="msg-user rounded-2xl rounded-br-md px-4 py-3 max-w-[85%] text-white text-sm shadow-md">';
   if (msg) userHtml += escapeHtml(msg);
   if (attachments.length) {
-    userHtml += '<div class="flex flex-wrap gap-1 mt-1.5">' + attachments.map(a => '<span class="text-xs bg-white/20 rounded px-1.5 py-0.5">' + (a.type.startsWith('image/') ? '🖼️' : '📄') + ' ' + a.name + '</span>').join('') + '</div>';
+    userHtml += '<div class="flex flex-wrap gap-1 mt-1.5">' + attachments.map(a => '<span class="text-xs bg-white/20 rounded px-1.5 py-0.5">' + (a.type.startsWith('image/') ? '🖼️' : '📄') + ' ' + escapeHtml(a.name) + '</span>').join('') + '</div>';
   }
   userHtml += '</div></div>';
   list.insertAdjacentHTML('beforeend', userHtml);
@@ -998,7 +1002,7 @@ async function sendMessage() {
       if (data.data.imageUrl) {
         list.insertAdjacentHTML('beforeend', createMessageHtml({
           role:'assistant', content:'![imagen generada](' + data.data.imageUrl + ')',
-          model_used:'dall-e-3/image'
+          model_used:'gpt-image-1/image'
         }));
       }
     } else {
@@ -1026,12 +1030,12 @@ function sendQuickMessage(msg) {
 function handleInputKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
 function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 150) + 'px'; }
 function scrollToBottom() { const c = document.getElementById('messagesContainer'); setTimeout(() => c.scrollTop = c.scrollHeight, 50); }
-function escapeHtml(text) { const d = document.createElement('div'); d.textContent = text; return d.innerHTML; }
+function escapeHtml(text) { const d = document.createElement('div'); d.textContent = text; return d.innerHTML.replaceAll(String.fromCharCode(34),'&quot;').replaceAll(String.fromCharCode(39),'&#39;'); }
 
 // ========== MATERIAL PREVIEW & DOWNLOAD ==========
 function previewMaterial(encodedHtml) {
   const html = decodeURIComponent(escape(atob(encodedHtml)));
-  showModal('<div class="p-2"><div class="flex justify-between items-center mb-2 px-2"><span class="text-sm font-medium text-pepper-600">Vista previa del material</span><div class="flex gap-2"><button onclick="downloadMaterial(\\'' + encodedHtml + '\\')" class="text-xs bg-pepper-500 text-white px-3 py-1.5 rounded-lg hover:bg-pepper-600"><i class="fas fa-download mr-1"></i>Descargar HTML</button></div></div><iframe srcdoc="' + escapeHtml(html) + '" style="width:100%;height:70vh;border:1px solid #e8dcc8;border-radius:8px;"></iframe></div>');
+  showModal('<div class="p-2"><div class="flex justify-between items-center mb-2 px-2"><span class="text-sm font-medium text-pepper-600">Vista previa del material</span><div class="flex gap-2"><button onclick="downloadMaterial(\\'' + encodedHtml + '\\')" class="text-xs bg-pepper-500 text-white px-3 py-1.5 rounded-lg hover:bg-pepper-600"><i class="fas fa-download mr-1"></i>Descargar HTML</button></div></div><iframe sandbox="" referrerpolicy="no-referrer" srcdoc="' + escapeHtml(html) + '" style="width:100%;height:70vh;border:1px solid #e8dcc8;border-radius:8px;"></iframe></div>');
 }
 
 function downloadMaterial(encodedHtml) {
@@ -1043,7 +1047,9 @@ function downloadMaterial(encodedHtml) {
   URL.revokeObjectURL(url);
 }
 
+function safeImage(url) {return /^(https:\/\/|data:image\/webp;base64,)/i.test(url)?url:'';}
 function showImageFull(url) {
+  url=escapeHtml(safeImage(url));
   showModal('<div class="p-2"><img src="' + url + '" class="w-full rounded-lg" /><div class="flex justify-center gap-3 mt-3"><a href="' + url + '" target="_blank" download class="bg-pepper-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-pepper-600"><i class="fas fa-download mr-1"></i>Descargar</a><a href="' + url + '" target="_blank" class="bg-wood-200 text-wood-600 px-4 py-2 rounded-lg text-sm hover:bg-wood-300"><i class="fas fa-external-link-alt mr-1"></i>Abrir</a></div></div>');
 }
 
@@ -1065,11 +1071,11 @@ async function loadGallery(type) {
       const typeName = typeNames[item.material_type] || item.material_type;
       let preview = '';
       if (item.image_url) {
-        preview = '<img src="' + item.image_url + '" class="w-full h-48 object-cover" onerror="this.style.display=\\'none\\'" />';
+        preview = '<img src="' + escapeHtml(safeImage(item.image_url)) + '" class="w-full h-48 object-cover" onerror="this.style.display=\\'none\\'" />';
       } else if (item.html_content) {
         preview = '<div class="h-48 bg-cream-50 flex items-center justify-center"><i class="fas ' + icon + ' text-4xl text-pepper-200"></i></div>';
       }
-      return '<div class="gallery-card bg-white rounded-xl overflow-hidden border border-wood-200 cursor-pointer" onclick="viewGalleryItem(' + item.id + ')">' + preview + '<div class="p-3"><div class="flex items-center gap-2 mb-1"><i class="fas ' + icon + ' text-pepper-400 text-xs"></i><span class="text-xs text-pepper-500 font-medium">' + typeName + '</span></div><h3 class="text-sm font-medium truncate">' + (item.title || 'Sin título') + '</h3><p class="text-xs text-wood-400 mt-0.5">' + timeAgo(item.created_at) + '</p></div></div>';
+      return '<div class="gallery-card bg-white rounded-xl overflow-hidden border border-wood-200 cursor-pointer" onclick="viewGalleryItem(' + item.id + ')">' + preview + '<div class="p-3"><div class="flex items-center gap-2 mb-1"><i class="fas ' + icon + ' text-pepper-400 text-xs"></i><span class="text-xs text-pepper-500 font-medium">' + escapeHtml(typeName) + '</span></div><h3 class="text-sm font-medium truncate">' + escapeHtml(item.title || 'Sin título') + '</h3><p class="text-xs text-wood-400 mt-0.5">' + timeAgo(item.created_at) + '</p></div></div>';
     }).join('') || '<div class="col-span-3 text-center py-12"><i class="fas fa-palette text-4xl text-wood-200 mb-3"></i><p class="text-wood-400 italic">Sin material generado aún</p><p class="text-sm text-wood-300 mt-1">Pedile a Sora Lella que cree menús, flyers, posts...</p></div>';
 
     // Update sidebar active state
@@ -1087,21 +1093,21 @@ async function viewGalleryItem(id) {
     const item = data.data;
     
     let content = '<div class="p-6">';
-    content += '<h2 class="font-display text-xl text-pepper-700 mb-2">' + (item.title || 'Material') + '</h2>';
-    content += '<p class="text-xs text-wood-400 mb-4">' + (item.material_type || '') + ' · ' + timeAgo(item.created_at) + '</p>';
+    content += '<h2 class="font-display text-xl text-pepper-700 mb-2">' + escapeHtml(item.title || 'Material') + '</h2>';
+    content += '<p class="text-xs text-wood-400 mb-4">' + escapeHtml(item.material_type || '') + ' · ' + timeAgo(item.created_at) + '</p>';
     
     if (item.image_url) {
-      content += '<img src="' + item.image_url + '" class="w-full rounded-lg mb-4 shadow-md" />';
-      content += '<a href="' + item.image_url + '" target="_blank" download class="inline-block text-xs bg-pepper-500 text-white px-3 py-1.5 rounded-lg hover:bg-pepper-600 mb-4"><i class="fas fa-download mr-1"></i>Descargar imagen</a>';
+      content += '<img src="' + escapeHtml(safeImage(item.image_url)) + '" class="w-full rounded-lg mb-4 shadow-md" />';
+      content += '<a href="' + escapeHtml(safeImage(item.image_url)) + '" target="_blank" download class="inline-block text-xs bg-pepper-500 text-white px-3 py-1.5 rounded-lg hover:bg-pepper-600 mb-4"><i class="fas fa-download mr-1"></i>Descargar imagen</a>';
     }
     if (item.html_content) {
       const encoded = btoa(unescape(encodeURIComponent(item.html_content)));
       content += '<div class="flex gap-2 mb-3"><button onclick="previewMaterial(\\'' + encoded + '\\')" class="text-xs bg-pepper-500 text-white px-3 py-1.5 rounded-lg hover:bg-pepper-600"><i class="fas fa-eye mr-1"></i>Ver material</button><button onclick="downloadMaterial(\\'' + encoded + '\\')" class="text-xs bg-wood-200 text-wood-600 px-3 py-1.5 rounded-lg hover:bg-wood-300"><i class="fas fa-download mr-1"></i>Descargar HTML</button></div>';
-      content += '<iframe srcdoc="' + escapeHtml(item.html_content) + '" style="width:100%;height:400px;border:1px solid #e8dcc8;border-radius:8px;"></iframe>';
+      content += '<iframe sandbox="" referrerpolicy="no-referrer" srcdoc="' + escapeHtml(item.html_content) + '" style="width:100%;height:400px;border:1px solid #e8dcc8;border-radius:8px;"></iframe>';
     }
     
     if (item.prompt_used) {
-      content += '<div class="mt-4 bg-cream-100 rounded-lg p-3"><p class="text-xs text-wood-500"><strong>Prompt usado:</strong> ' + item.prompt_used + '</p></div>';
+      content += '<div class="mt-4 bg-cream-100 rounded-lg p-3"><p class="text-xs text-wood-500"><strong>Prompt usado:</strong> ' + escapeHtml(item.prompt_used) + '</p></div>';
     }
     
     content += '<div class="mt-4 flex justify-end"><button onclick="deleteGalleryItem(' + id + ')" class="text-xs text-pepper-400 hover:text-pepper-600"><i class="fas fa-trash mr-1"></i>Eliminar</button></div>';
@@ -1147,7 +1153,7 @@ async function loadCrmPanel(panel) {
 async function loadDashboard() {
   try {
     const res = await fetch('/api/crm/dashboard');
-    const data = await res.json();
+    const data = JSON.parse(await res.text(), (key,value)=>typeof value==="string"?escapeHtml(value):value);
     if (!data.success) return;
     const d = data.data;
     document.getElementById('dashboardCards').innerHTML = [
@@ -1164,7 +1170,7 @@ async function loadDashboard() {
 async function loadProducts() {
   try {
     const res = await fetch('/api/crm/products');
-    const data = await res.json();
+    const data = JSON.parse(await res.text(), (key,value)=>typeof value==="string"?escapeHtml(value):value);
     if (!data.success) return;
     document.getElementById('productsList').innerHTML = (data.data || []).map(p => '<div class="crm-card bg-white rounded-xl p-4"><div class="flex items-start justify-between mb-2"><span class="text-lg">' + (p.category_icon||'🍝') + '</span><span class="text-xs px-2 py-0.5 rounded-full ' + (p.is_active ? 'bg-olive-50 text-olive-500' : 'bg-gray-100 text-gray-400') + '">' + (p.is_active ? 'Activo' : 'Inactivo') + '</span></div><h3 class="font-display font-bold text-pepper-700 text-sm mb-1">' + p.name + '</h3><p class="text-xs text-wood-500 mb-2 line-clamp-2">' + (p.description||'') + '</p><div class="flex items-center justify-between text-xs"><span class="text-wood-400">Costo: $' + Number(p.cost_price).toLocaleString() + '/' + p.unit + '</span><span class="font-bold text-pepper-600">$' + Number(p.sell_price).toLocaleString() + '/' + p.unit + '</span></div><div class="mt-1 text-xs text-olive-500">Margen: ' + Number(p.margin_percent).toFixed(1) + '%</div></div>').join('') || '<p class="text-wood-400 italic col-span-3">Sin productos</p>';
   } catch (e) { console.error(e); }
@@ -1173,7 +1179,7 @@ async function loadProducts() {
 async function loadRecipes() {
   try {
     const res = await fetch('/api/crm/recipes');
-    const data = await res.json();
+    const data = JSON.parse(await res.text(), (key,value)=>typeof value==="string"?escapeHtml(value):value);
     if (!data.success) return;
     document.getElementById('recipesList').innerHTML = (data.data || []).map(r => '<div class="crm-card bg-white rounded-xl p-4 cursor-pointer" onclick="viewRecipe(' + r.id + ')"><div class="flex items-center gap-2 mb-2"><i class="fas fa-book-open text-olive-400"></i><span class="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-600">' + r.difficulty + '</span></div><h3 class="font-display font-bold text-pepper-700 mb-1">' + r.name + '</h3><p class="text-xs text-wood-500 mb-2">' + (r.description||'') + '</p><div class="flex items-center gap-4 text-xs text-wood-400"><span><i class="fas fa-clock mr-1"></i>' + r.prep_time_minutes + ' min</span><span><i class="fas fa-balance-scale mr-1"></i>' + r.yield_quantity + ' ' + r.yield_unit + '</span></div></div>').join('') || '<p class="text-wood-400 italic">Sin recetas</p>';
   } catch (e) { console.error(e); }
@@ -1182,7 +1188,7 @@ async function loadRecipes() {
 async function loadClients() {
   try {
     const res = await fetch('/api/crm/clients');
-    const data = await res.json();
+    const data = JSON.parse(await res.text(), (key,value)=>typeof value==="string"?escapeHtml(value):value);
     if (!data.success) return;
     document.getElementById('clientsList').innerHTML = (data.data || []).map(cl => '<div class="crm-card bg-white rounded-xl p-4 flex items-center gap-4"><div class="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center flex-shrink-0"><i class="fas ' + (cl.client_type==='restaurant'?'fa-utensils':cl.client_type==='hotel'?'fa-hotel':'fa-user') + ' text-blue-400"></i></div><div class="flex-1 min-w-0"><h3 class="font-medium text-sm">' + cl.name + '</h3><p class="text-xs text-wood-500">' + (cl.city||'') + (cl.phone?' · '+cl.phone:'') + '</p></div><div class="text-right"><p class="text-xs text-wood-400 capitalize">' + cl.client_type + '</p><p class="text-xs text-wood-500">' + cl.total_orders + ' pedidos</p></div></div>').join('') || '<p class="text-wood-400 italic">Sin clientes</p>';
   } catch (e) { console.error(e); }
@@ -1191,7 +1197,7 @@ async function loadClients() {
 async function loadOrders() {
   try {
     const res = await fetch('/api/crm/orders');
-    const data = await res.json();
+    const data = JSON.parse(await res.text(), (key,value)=>typeof value==="string"?escapeHtml(value):value);
     if (!data.success) return;
     const sc = {pendiente:'bg-yellow-50 text-yellow-600',en_proceso:'bg-blue-50 text-blue-600',completado:'bg-green-50 text-green-600',cancelado:'bg-red-50 text-red-600'};
     document.getElementById('ordersList').innerHTML = (data.data || []).map(o => '<div class="crm-card bg-white rounded-xl p-4 flex items-center gap-4"><div class="w-10 h-10 rounded-full bg-green-50 flex items-center justify-center flex-shrink-0"><i class="fas fa-receipt text-green-400"></i></div><div class="flex-1 min-w-0"><h3 class="font-medium text-sm">Pedido #' + o.id + '</h3><p class="text-xs text-wood-500">' + (o.client_name||'Sin cliente') + '</p></div><div class="text-right"><span class="text-xs px-2 py-0.5 rounded-full ' + (sc[o.status]||'bg-gray-50') + '">' + o.status + '</span><p class="text-sm font-bold text-pepper-600 mt-1">$' + Number(o.total).toLocaleString() + '</p></div></div>').join('') || '<p class="text-wood-400 italic">Sin pedidos</p>';
@@ -1201,7 +1207,7 @@ async function loadOrders() {
 async function loadOffers() {
   try {
     const res = await fetch('/api/crm/offers');
-    const data = await res.json();
+    const data = JSON.parse(await res.text(), (key,value)=>typeof value==="string"?escapeHtml(value):value);
     if (!data.success) return;
     document.getElementById('offersList').innerHTML = (data.data || []).map(o => '<div class="crm-card bg-white rounded-xl p-4"><div class="flex items-center justify-between mb-2"><i class="fas fa-tag text-purple-400"></i><span class="text-xs px-2 py-0.5 rounded-full ' + (o.is_active?'bg-green-50 text-green-600':'bg-gray-100 text-gray-400') + '">' + (o.is_active?'Activa':'Inactiva') + '</span></div><h3 class="font-display font-bold text-pepper-700 text-sm mb-1">' + o.name + '</h3><p class="text-xs text-wood-500 mb-2">' + (o.description||'') + '</p></div>').join('') || '<p class="text-wood-400 italic col-span-2">Sin ofertas</p>';
   } catch (e) { console.error(e); }
@@ -1210,7 +1216,7 @@ async function loadOffers() {
 async function loadIngredients() {
   try {
     const res = await fetch('/api/crm/ingredients');
-    const data = await res.json();
+    const data = JSON.parse(await res.text(), (key,value)=>typeof value==="string"?escapeHtml(value):value);
     if (!data.success) return;
     document.getElementById('ingredientsList').innerHTML = (data.data || []).map(i => '<div class="crm-card bg-white rounded-xl p-3 flex items-center gap-3"><div class="w-8 h-8 rounded-full bg-green-50 flex items-center justify-center flex-shrink-0"><i class="fas fa-leaf text-green-400 text-xs"></i></div><div class="flex-1 min-w-0"><h3 class="text-sm font-medium">' + i.name + '</h3><p class="text-xs text-wood-400">' + (i.supplier||'Sin proveedor') + '</p></div><div class="text-right text-xs"><p class="text-pepper-600 font-medium">$' + Number(i.cost_per_unit).toLocaleString() + '/' + i.unit + '</p><p class="text-wood-400">Stock: ' + i.current_stock + ' ' + i.unit + '</p></div></div>').join('') || '<p class="text-wood-400 italic">Sin ingredientes</p>';
   } catch (e) { console.error(e); }
@@ -1219,7 +1225,7 @@ async function loadIngredients() {
 async function loadNotes() {
   try {
     const res = await fetch('/api/crm/notes');
-    const data = await res.json();
+    const data = JSON.parse(await res.text(), (key,value)=>typeof value==="string"?escapeHtml(value):value);
     if (!data.success) return;
     const pc = {alta:'border-l-4 border-l-pepper-500',normal:'border-l-4 border-l-amber-400',baja:'border-l-4 border-l-olive-400'};
     document.getElementById('notesList').innerHTML = (data.data || []).map(n => '<div class="crm-card bg-white rounded-xl p-4 ' + (pc[n.priority]||'') + '"><h3 class="font-medium text-sm mb-1">' + (n.title||'Nota') + '</h3><p class="text-xs text-wood-500 line-clamp-3">' + n.content + '</p><div class="flex items-center justify-between mt-2 text-xs text-wood-400"><span class="capitalize">' + n.category + '</span><span>' + timeAgo(n.created_at) + '</span></div></div>').join('') || '<p class="text-wood-400 italic col-span-3">Sin notas</p>';
@@ -1229,7 +1235,7 @@ async function loadNotes() {
 async function viewRecipe(id) {
   try {
     const res = await fetch('/api/crm/recipes/' + id);
-    const data = await res.json();
+    const data = JSON.parse(await res.text(), (key,value)=>typeof value==="string"?escapeHtml(value):value);
     if (!data.success) return;
     const r = data.data;
     let content = '<div class="p-6"><h2 class="font-display text-xl text-pepper-700 mb-1">' + r.name + '</h2><p class="text-sm text-wood-500 mb-4">' + (r.description||'') + '</p>';
@@ -1255,37 +1261,39 @@ function closeModal() { document.getElementById('modalOverlay').classList.add('h
 function showProductModal() {
   showModal('<div class="p-6 pt-0"><h2 class="font-display text-xl text-pepper-700 mb-4">Nuevo Producto</h2><form onsubmit="saveProduct(event)" class="space-y-3"><input name="name" placeholder="Nombre" class="w-full border border-wood-200 rounded-lg px-3 py-2 text-sm" required /><textarea name="description" placeholder="Descripción" class="w-full border border-wood-200 rounded-lg px-3 py-2 text-sm" rows="2"></textarea><div class="grid grid-cols-2 gap-3"><input name="cost_price" type="number" step="0.01" placeholder="Costo" class="border border-wood-200 rounded-lg px-3 py-2 text-sm" /><input name="sell_price" type="number" step="0.01" placeholder="Precio venta" class="border border-wood-200 rounded-lg px-3 py-2 text-sm" /></div><div class="grid grid-cols-2 gap-3"><select name="unit" class="border border-wood-200 rounded-lg px-3 py-2 text-sm"><option value="kg">kg</option><option value="docena">docena</option><option value="unidad">unidad</option><option value="frasco">frasco</option></select><select name="category_id" class="border border-wood-200 rounded-lg px-3 py-2 text-sm"><option value="1">Pasta Rellena</option><option value="2">Pasta Larga</option><option value="3">Pasta Corta</option><option value="4">Salsas</option><option value="5">Postres</option><option value="6">Extras</option></select></div><button type="submit" class="w-full bg-pepper-500 text-white rounded-lg py-2.5 font-medium hover:bg-pepper-600">Guardar</button></form></div>');
 }
-async function saveProduct(e) { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); try { await fetch('/api/crm/products',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); closeModal(); loadProducts(); } catch(e) { alert('Error'); } }
+async function saveProduct(e) { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); try { const response=await fetch('/api/crm/products',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); if(!response.ok) throw Error(); closeModal(); loadProducts(); } catch(e) { alert('Error'); } }
 
 function showClientModal() {
   showModal('<div class="p-6 pt-0"><h2 class="font-display text-xl text-pepper-700 mb-4">Nuevo Cliente</h2><form onsubmit="saveClient(event)" class="space-y-3"><input name="name" placeholder="Nombre" class="w-full border border-wood-200 rounded-lg px-3 py-2 text-sm" required /><div class="grid grid-cols-2 gap-3"><input name="phone" placeholder="Teléfono" class="border border-wood-200 rounded-lg px-3 py-2 text-sm" /><input name="email" placeholder="Email" class="border border-wood-200 rounded-lg px-3 py-2 text-sm" /></div><div class="grid grid-cols-2 gap-3"><input name="city" placeholder="Ciudad" class="border border-wood-200 rounded-lg px-3 py-2 text-sm" /><select name="client_type" class="border border-wood-200 rounded-lg px-3 py-2 text-sm"><option value="particular">Particular</option><option value="restaurant">Restaurant</option><option value="hotel">Hotel</option></select></div><button type="submit" class="w-full bg-pepper-500 text-white rounded-lg py-2.5 font-medium hover:bg-pepper-600">Guardar</button></form></div>');
 }
-async function saveClient(e) { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); try { await fetch('/api/crm/clients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); closeModal(); loadClients(); } catch(e) { alert('Error'); } }
+async function saveClient(e) { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); try { const response=await fetch('/api/crm/clients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); if(!response.ok) throw Error(); closeModal(); loadClients(); } catch(e) { alert('Error'); } }
 
 function showRecipeModal() {
   showModal('<div class="p-6 pt-0"><h2 class="font-display text-xl text-pepper-700 mb-4">Nueva Receta</h2><form onsubmit="saveRecipe(event)" class="space-y-3"><input name="name" placeholder="Nombre" class="w-full border border-wood-200 rounded-lg px-3 py-2 text-sm" required /><textarea name="description" placeholder="Descripción" class="w-full border border-wood-200 rounded-lg px-3 py-2 text-sm" rows="2"></textarea><div class="grid grid-cols-3 gap-3"><input name="prep_time_minutes" type="number" placeholder="Minutos" class="border border-wood-200 rounded-lg px-3 py-2 text-sm" /><input name="yield_quantity" type="number" step="0.1" placeholder="Rinde" class="border border-wood-200 rounded-lg px-3 py-2 text-sm" /><select name="difficulty" class="border border-wood-200 rounded-lg px-3 py-2 text-sm"><option value="facil">Fácil</option><option value="media" selected>Media</option><option value="dificil">Difícil</option></select></div><textarea name="instructions" placeholder="Instrucciones" class="w-full border border-wood-200 rounded-lg px-3 py-2 text-sm" rows="4"></textarea><button type="submit" class="w-full bg-pepper-500 text-white rounded-lg py-2.5 font-medium hover:bg-pepper-600">Guardar</button></form></div>');
 }
-async function saveRecipe(e) { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); try { await fetch('/api/crm/recipes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); closeModal(); loadRecipes(); } catch(e) { alert('Error'); } }
+async function saveRecipe(e) { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); try { const response=await fetch('/api/crm/recipes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); if(!response.ok) throw Error(); closeModal(); loadRecipes(); } catch(e) { alert('Error'); } }
 
 function showOfferModal() {
   showModal('<div class="p-6 pt-0"><h2 class="font-display text-xl text-pepper-700 mb-4">Nueva Oferta</h2><form onsubmit="saveOffer(event)" class="space-y-3"><input name="name" placeholder="Nombre" class="w-full border border-wood-200 rounded-lg px-3 py-2 text-sm" required /><textarea name="description" placeholder="Descripción" class="w-full border border-wood-200 rounded-lg px-3 py-2 text-sm" rows="2"></textarea><div class="grid grid-cols-2 gap-3"><input name="discount_percent" type="number" step="0.1" placeholder="% Descuento" class="border border-wood-200 rounded-lg px-3 py-2 text-sm" /><input name="target_audience" placeholder="Público" class="border border-wood-200 rounded-lg px-3 py-2 text-sm" /></div><div class="grid grid-cols-2 gap-3"><input name="start_date" type="date" class="border border-wood-200 rounded-lg px-3 py-2 text-sm" /><input name="end_date" type="date" class="border border-wood-200 rounded-lg px-3 py-2 text-sm" /></div><button type="submit" class="w-full bg-pepper-500 text-white rounded-lg py-2.5 font-medium hover:bg-pepper-600">Guardar</button></form></div>');
 }
-async function saveOffer(e) { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); try { await fetch('/api/crm/offers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); closeModal(); loadOffers(); } catch(e) { alert('Error'); } }
+async function saveOffer(e) { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); try { const response=await fetch('/api/crm/offers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); if(!response.ok) throw Error(); closeModal(); loadOffers(); } catch(e) { alert('Error'); } }
 
-function showOrderModal() {
-  showModal('<div class="p-6 pt-0"><h2 class="font-display text-xl text-pepper-700 mb-4">Nuevo Pedido</h2><form onsubmit="saveOrder(event)" class="space-y-3"><input name="client_name" placeholder="Cliente" class="w-full border border-wood-200 rounded-lg px-3 py-2 text-sm" /><input name="delivery_date" type="date" class="w-full border border-wood-200 rounded-lg px-3 py-2 text-sm" /><input name="total" type="number" step="0.01" placeholder="Total $" class="w-full border border-wood-200 rounded-lg px-3 py-2 text-sm" /><textarea name="notes" placeholder="Detalle" class="w-full border border-wood-200 rounded-lg px-3 py-2 text-sm" rows="3"></textarea><button type="submit" class="w-full bg-pepper-500 text-white rounded-lg py-2.5 font-medium hover:bg-pepper-600">Guardar</button></form></div>');
+async function showOrderModal() {
+  const resp=await fetch('/api/crm/clients');if(!resp.ok){alert('No se pudieron cargar los clientes.');return} const clients=(await resp.json()).data || [];
+  const options=clients.map(c=>'<option value="'+Number(c.id)+'">'+escapeHtml(c.name)+'</option>').join('');
+  showModal('<div class="p-6 pt-0"><h2 class="font-display text-xl text-pepper-700 mb-4">Nuevo Pedido</h2><form onsubmit="saveOrder(event)" class="space-y-3"><select name="client_id" class="w-full border rounded px-3 py-2"><option value="">Sin cliente asignado</option>'+options+'</select><input name="delivery_date" type="date" class="w-full border border-wood-200 rounded-lg px-3 py-2 text-sm" /><input name="total" type="number" step="0.01" placeholder="Total $" class="w-full border border-wood-200 rounded-lg px-3 py-2 text-sm" /><textarea name="notes" placeholder="Detalle" class="w-full border border-wood-200 rounded-lg px-3 py-2 text-sm" rows="3"></textarea><button type="submit" class="w-full bg-pepper-500 text-white rounded-lg py-2.5 font-medium hover:bg-pepper-600">Guardar</button></form></div>');
 }
-async function saveOrder(e) { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); try { await fetch('/api/crm/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); closeModal(); loadOrders(); } catch(e) { alert('Error'); } }
+async function saveOrder(e) { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); try { const response=await fetch('/api/crm/orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); if(!response.ok) throw Error(); closeModal(); loadOrders(); } catch(e) { alert('Error'); } }
 
 function showIngredientModal() {
   showModal('<div class="p-6 pt-0"><h2 class="font-display text-xl text-pepper-700 mb-4">Nuevo Ingrediente</h2><form onsubmit="saveIngredient(event)" class="space-y-3"><input name="name" placeholder="Nombre" class="w-full border border-wood-200 rounded-lg px-3 py-2 text-sm" required /><div class="grid grid-cols-2 gap-3"><select name="unit" class="border border-wood-200 rounded-lg px-3 py-2 text-sm"><option value="kg">kg</option><option value="litro">litro</option><option value="docena">docena</option><option value="unidad">unidad</option></select><input name="cost_per_unit" type="number" step="0.01" placeholder="Costo/unidad" class="border border-wood-200 rounded-lg px-3 py-2 text-sm" /></div><input name="supplier" placeholder="Proveedor" class="w-full border border-wood-200 rounded-lg px-3 py-2 text-sm" /><div class="grid grid-cols-2 gap-3"><input name="current_stock" type="number" step="0.1" placeholder="Stock" class="border border-wood-200 rounded-lg px-3 py-2 text-sm" /><input name="min_stock" type="number" step="0.1" placeholder="Stock mín." class="border border-wood-200 rounded-lg px-3 py-2 text-sm" /></div><button type="submit" class="w-full bg-pepper-500 text-white rounded-lg py-2.5 font-medium hover:bg-pepper-600">Guardar</button></form></div>');
 }
-async function saveIngredient(e) { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); try { await fetch('/api/crm/ingredients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); closeModal(); loadIngredients(); } catch(e) { alert('Error'); } }
+async function saveIngredient(e) { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); try { const response=await fetch('/api/crm/ingredients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); if(!response.ok) throw Error(); closeModal(); loadIngredients(); } catch(e) { alert('Error'); } }
 
 function showNoteModal() {
   showModal('<div class="p-6 pt-0"><h2 class="font-display text-xl text-pepper-700 mb-4">Nueva Nota</h2><form onsubmit="saveNote(event)" class="space-y-3"><input name="title" placeholder="Título" class="w-full border border-wood-200 rounded-lg px-3 py-2 text-sm" /><textarea name="content" placeholder="Contenido" class="w-full border border-wood-200 rounded-lg px-3 py-2 text-sm" rows="4" required></textarea><div class="grid grid-cols-2 gap-3"><select name="category" class="border border-wood-200 rounded-lg px-3 py-2 text-sm"><option value="general">General</option><option value="idea">Idea</option><option value="receta">Receta</option><option value="marketing">Marketing</option><option value="mejora">Mejora</option></select><select name="priority" class="border border-wood-200 rounded-lg px-3 py-2 text-sm"><option value="baja">Baja</option><option value="normal" selected>Normal</option><option value="alta">Alta</option></select></div><button type="submit" class="w-full bg-pepper-500 text-white rounded-lg py-2.5 font-medium hover:bg-pepper-600">Guardar</button></form></div>');
 }
-async function saveNote(e) { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); try { await fetch('/api/crm/notes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); closeModal(); loadNotes(); } catch(e) { alert('Error'); } }
+async function saveNote(e) { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); try { const response=await fetch('/api/crm/notes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}); if(!response.ok) throw Error(); closeModal(); loadNotes(); } catch(e) { alert('Error'); } }
 
 // ========== HELPERS ==========
 function getActivityIcon(type) {

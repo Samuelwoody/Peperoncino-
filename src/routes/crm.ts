@@ -71,7 +71,7 @@ crmRoutes.post('/products', async (c) => {
     const result = await db.prepare(`
       INSERT INTO products (name, description, category_id, unit, cost_price, sell_price, margin_percent, notes)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).bind(d.name, d.description || '', d.category_id || 1, d.unit || 'kg', d.cost_price || 0, d.sell_price || 0, margin, d.notes || '').run()
+    `).bind(d.name, d.description || '', d.category_id || null, d.unit || 'kg', d.cost_price || 0, d.sell_price || 0, margin, d.notes || '').run()
     
     await db.prepare('INSERT INTO activity_log (action_type, entity_type, entity_id, description) VALUES (?, ?, ?, ?)').bind('create', 'product', result.meta.last_row_id, `Producto creado: ${d.name}`).run()
     
@@ -90,7 +90,7 @@ crmRoutes.put('/products/:id', async (c) => {
     await db.prepare(`
       UPDATE products SET name=?, description=?, category_id=?, unit=?, cost_price=?, sell_price=?, margin_percent=?, notes=?, is_active=?, updated_at=CURRENT_TIMESTAMP
       WHERE id = ?
-    `).bind(d.name, d.description || '', d.category_id || 1, d.unit || 'kg', d.cost_price || 0, d.sell_price || 0, margin, d.notes || '', d.is_active ?? 1, id).run()
+    `).bind(d.name, d.description || '', d.category_id || null, d.unit || 'kg', d.cost_price || 0, d.sell_price || 0, margin, d.notes || '', d.is_active ?? 1, id).run()
     return c.json({ success: true })
   } catch (e: any) {
     return c.json({ success: false, error: e.message }, 500)
@@ -192,11 +192,14 @@ crmRoutes.post('/ingredients', async (c) => {
   }
 })
 
+const clientMetrics = `SELECT c.id,c.name,c.phone,c.email,c.address,c.city,c.client_type,c.notes,c.is_active,c.created_at,c.updated_at,
+  COUNT(o.id) AS total_orders, COALESCE(SUM(o.total),0) AS total_spent, MAX(o.order_date) AS last_order_date
+  FROM clients c LEFT JOIN orders o ON o.client_id=c.id AND o.status!='cancelado'`
 // ========== CLIENTS ==========
 crmRoutes.get('/clients', async (c) => {
   const db = c.env.DB
   try {
-    const result = await db.prepare('SELECT * FROM clients WHERE is_active = 1 ORDER BY name').all()
+    const result = await db.prepare(`${clientMetrics} WHERE c.is_active=1 GROUP BY c.id ORDER BY c.name`).all()
     return c.json({ success: true, data: result.results })
   } catch (e: any) {
     return c.json({ success: false, error: e.message }, 500)
@@ -207,7 +210,7 @@ crmRoutes.get('/clients/:id', async (c) => {
   const id = c.req.param('id')
   const db = c.env.DB
   try {
-    const client = await db.prepare('SELECT * FROM clients WHERE id = ?').bind(id).first()
+    const client = await db.prepare(`${clientMetrics} WHERE c.id=? GROUP BY c.id`).bind(id).first()
     const orders = await db.prepare('SELECT * FROM orders WHERE client_id = ? ORDER BY order_date DESC LIMIT 10').bind(id).all()
     return c.json({ success: true, data: { ...client, orders: orders.results } })
   } catch (e: any) {
@@ -283,23 +286,18 @@ crmRoutes.post('/orders', async (c) => {
   const db = c.env.DB
   const d = await c.req.json()
   try {
-    const result = await db.prepare(`
-      INSERT INTO orders (client_id, delivery_date, status, subtotal, discount, total, payment_method, notes)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `).bind(d.client_id || null, d.delivery_date || null, d.status || 'pendiente', d.subtotal || 0, d.discount || 0, d.total || 0, d.payment_method || '', d.notes || '').run()
-
-    const orderId = result.meta.last_row_id
-    if (d.items && Array.isArray(d.items)) {
-      for (const item of d.items) {
-        await db.prepare(`
-          INSERT INTO order_items (order_id, product_id, quantity, unit_price, total_price, notes)
-          VALUES (?, ?, ?, ?, ?, ?)
-        `).bind(orderId, item.product_id, item.quantity, item.unit_price, item.total_price || item.quantity * item.unit_price, item.notes || '').run()
-      }
+    const key = crypto.randomUUID()
+    const items = d.items ?? []
+    if (!Array.isArray(items) || items.length > 100 || items.some((i:any) => !i || !Number.isInteger(i.product_id) || !(i.quantity > 0) || !(i.unit_price >= 0))) return c.json({success:false,error:'Revisá los detalles del pedido'},400)
+    const statements = [db.prepare(`INSERT INTO orders (request_key,client_id,delivery_date,status,subtotal,discount,total,payment_method,notes)
+      VALUES(?,?,?,?,?,?,?,?,?)`).bind(key,d.client_id||null,d.delivery_date||null,d.status||'pendiente',d.subtotal||0,d.discount||0,d.total||0,d.payment_method||'',d.notes||'')]
+    for (const item of items) {
+      statements.push(db.prepare(`INSERT INTO order_items(order_id,product_id,quantity,unit_price,total_price,notes)
+        SELECT id,?,?,?,?,? FROM orders WHERE request_key=?`).bind(item.product_id,item.quantity,item.unit_price,item.total_price ?? item.quantity*item.unit_price,item.notes||'',key))
     }
-
-    await db.prepare('INSERT INTO activity_log (action_type, entity_type, entity_id, description) VALUES (?, ?, ?, ?)').bind('create', 'order', orderId, `Pedido #${orderId} creado`).run()
-
+    statements.push(db.prepare("INSERT INTO activity_log(action_type,entity_type,entity_id,description) SELECT 'create','order',id,'Pedido #'||id||' creado' FROM orders WHERE request_key=?").bind(key))
+    const [order] = await db.batch(statements)
+    const orderId = order.meta.last_row_id
     return c.json({ success: true, id: orderId })
   } catch (e: any) {
     return c.json({ success: false, error: e.message }, 500)

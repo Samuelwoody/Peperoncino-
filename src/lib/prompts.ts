@@ -124,7 +124,7 @@ Respondé SOLO con JSON:
 {"complexity": "simple|complex|reasoning", "crm_action": true/false, "action_type": "none|create_product|update_product|create_recipe|create_client|update_client|create_order|create_offer|analyze_pricing|create_note|update_pricing", "suggested_model": null}
 `
 
-export const IMAGE_PROMPT_ENGINEER = `You are an expert image prompt engineer for DALL-E 3. Your job is to take a user's request (they own "Peperoncino Pasta Lab", an artisanal fresh pasta factory in Traslasierra, Córdoba, Argentina, with a classic Italian trattoria style) and create a detailed, optimized prompt in English.
+export const IMAGE_PROMPT_ENGINEER = `You are an expert image prompt engineer for GPT Image. Your job is to take a user's request (they own "Peperoncino Pasta Lab", an artisanal fresh pasta factory in Traslasierra, Córdoba, Argentina, with a classic Italian trattoria style) and create a detailed, optimized prompt in English.
 
 BRAND VISUAL IDENTITY:
 - Style: Warm Italian trattoria, rustic, artisanal, handcrafted feel
