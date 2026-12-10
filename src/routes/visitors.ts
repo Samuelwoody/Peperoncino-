@@ -1,7 +1,8 @@
 import { Hono } from 'hono'
+import {mailReady,sendReceipt} from '../lib/receipts'
 
 export interface Env {
-  DB: D1Database; MONT_GATEWAY_SECRET?: string; MIRKO_EMAIL?: string;
+  DB: D1Database; RECEIPT_API_KEY?:string; RECEIPT_FROM?:string; RECEIPT_REPLY_TO?:string; MONT_GATEWAY_SECRET?: string; MIRKO_EMAIL?: string;
   OPENAI_API_KEY: string; OPENAI_BASE_URL: string; DEEPSEEK_API_KEY: string;
 }
 
@@ -70,13 +71,14 @@ intake.post('/:action', async c=>{
     const prev=await c.env.DB.prepare('SELECT kind,name,email,details,source,campaign,promotions FROM visitor_requests WHERE id=?').bind(id).first<any>()
     if(prev?.kind!==kind||prev?.name!==name||prev?.source!==origin||prev?.campaign!==campaign||prev?.promotions!==promotions||prev?.email!==email||prev?.details!==JSON.stringify(details)) return c.json({error:'La solicitud ha cambiado. Volvé a enviarla con una referencia nueva.'},409)
   }
+  if(saved.meta.changes && mailReady(c.env))c.executionCtx.waitUntil(sendReceipt(c.env,id))
   return c.json({ok:true,ref:id},saved.meta.changes?201:200)
 })
 desk.get('/requests',async c=>{
   const offset=Math.max(0,Number.parseInt(c.req.query('offset')||'0',10)||0)
   const {results}=await c.env.DB.prepare("SELECT * FROM visitor_requests ORDER BY (status='cerrada'),follow_up,created_at DESC LIMIT 50 OFFSET ?").bind(offset).all()
   const info=await c.env.DB.prepare('SELECT content FROM public_business_info WHERE id=1').first<any>()
-  return c.json({requests:results,facts:info?.content||''})
+  return c.json({requests:results,facts:info?.content||'',mailReady:mailReady(c.env)})
 })
 desk.post('/facts',async c=>{
   const b=await c.req.json(); if(typeof b.facts!=='string'||b.facts.length>3500) return c.json({error:'Máximo 3500 caracteres'},400)
@@ -87,5 +89,14 @@ desk.post('/requests/:id',async c=>{
   const b=await c.req.json(), due=clean(b.follow_up,10)
   if(!['pendiente','en contacto','confirmada','cerrada'].includes(b.status)||!validDate(due)||!clean(b.next_step,240)) return c.json({error:'Revisá el seguimiento.'},400)
   const result=await c.env.DB.prepare('UPDATE visitor_requests SET status=?,follow_up=?,next_step=?,note=? WHERE id=?').bind(b.status,due,clean(b.next_step,240),clean(b.note,1500),c.req.param('id')).run()
+  return result.meta.changes?c.json({ok:true}):c.notFound()
+})
+
+desk.post('/requests/:id/receipt',async c=>{
+  if(!mailReady(c.env))return c.json({error:'Falta configurar el remitente de Peperoncino.'},503)
+  return c.json({state:await sendReceipt(c.env,c.req.param('id'))})
+})
+desk.delete('/requests/:id',async c=>{
+  const result=await c.env.DB.prepare('DELETE FROM visitor_requests WHERE id=?').bind(c.req.param('id')).run()
   return result.meta.changes?c.json({ok:true}):c.notFound()
 })

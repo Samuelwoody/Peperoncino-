@@ -40,6 +40,18 @@ Las pruebas con respuestas simuladas comprueban las rutas, los formatos y los ef
 
 La web de visitantes vive en `/peperoncino` dentro del sitio de Montcastell. Su API usa únicamente información pública editada por Mirko y guarda solicitudes con referencia, procedencia, permiso comercial y próximo paso. Las solicitudes de reserva o de suministro quedan pendientes hasta que Mirko confirme capacidad y condiciones. El formulario puede utilizarse aunque el micrófono o el proveedor de IA fallen.
 
-La bandeja y el CRM requieren la identidad autenticada de Mirko en el nuevo alojamiento. La web y el asistente de visitantes carecen de métodos para leer el CRM. El acceso se mantiene cerrado hasta configurar el correo de Mirko. La nueva base nace sin clientes de ejemplo. Una eventual importación de la base anterior requiere una exportación autorizada y conciliación con el titular.
+La bandeja y el CRM requieren la identidad autenticada de Mirko en el nuevo alojamiento. La web y el asistente de visitantes carecen de métodos para leer el CRM. En el alojamiento publicado se configuró el correo identificado en la correspondencia directa de Mirko y dos notificaciones de documentos compartidos. El correo autorizado se guarda como secreto de servidor. La nueva base nace sin clientes de ejemplo. Una eventual importación de la base anterior requiere una exportación autorizada y conciliación con el titular.
 
 Se corrigieron el vínculo del cliente y la atomicidad de pedidos, la lectura de totales, el borrado de conversaciones con material asociado, el filtro de la galería y la lectura de texto UTF-8. Las vistas de HTML generado se ejecutan en marcos aislados. El gestor admite imágenes, TXT y CSV; para Word y PDF solicita texto o una captura. La integración de imagen usa GPT Image con salida WebP.
+
+### Verificación del lanzamiento en Montcastell
+
+Se comprobó la portada publicada, la tarjeta del catálogo y el enlace del pie. Una consulta mayorista obtuvo respuesta real de Sora Lella en el dominio público. La API admitió la negociación de una sesión WebRTC. Desde la red de pruebas no se logró abrir su canal de audio. Como alternativa para estas redes, el sitio admite grabaciones con respuesta hablada por HTTPS. Se probó con una pregunta de voz de tres segundos sobre una mesa para dos: el sistema la transcribió, preguntó por la fecha y la hora y devolvió 4,63 segundos de audio MP3.
+
+En producción, un envío sintético obtuvo HTTP 201 y su reintento HTTP 200 con la misma referencia; se comprobó su fila en D1 sin consentimiento promocional. El registro «Verificación técnica de Montcastell» queda identificado en la bandeja para que Mirko pueda revisarlo o eliminarlo. La API privada rechazó una petición anónima. La entrada a /mirko inicia la identificación. Solo Mirko puede completar la comprobación desde su propia cuenta.
+
+En el entorno local pasaron veinte grupos de verificación con las cuatro migraciones: catorce de funcionamiento web y CRM y seis de acuses de correo y borrado. Se cubrieron el aislamiento de identidad, consentimiento, solicitudes por tipo, reintentos, actualización del seguimiento y persistencia. El recorrido completo desde Instagram se probó en Chromium entre 320 y 1280 píxeles de ancho.
+
+La bandeja asigna el primer paso y la fecha de revisión, guarda notas, permite confirmar o cerrar y prepara correos individuales. El acuse automático utiliza un remitente verificado de Peperoncino y requiere configurar RECEIPT_API_KEY, RECEIPT_FROM y RECEIPT_REPLY_TO en el servicio de Mirko. Un fallo de correo conserva la solicitud. Los reintentos de envío se limitan a las primeras 23 horas y usan una clave de idempotencia. Una aceptación por el proveedor no acredita entrega en la bandeja del destinatario. No hay un envío de campañas activado.
+
+Los scripts reproducibles de regresión y acuses están en [tests/aceptacion](../tests/aceptacion).
